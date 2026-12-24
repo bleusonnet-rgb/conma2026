@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="strict-origin-when-cross-origin">
+<title>最終課題の相互評価</title><style>:root{--ink:#263238;--sub:#546E7A;--line:#CFD8DC;--bg:#F5F7F8;--go:#00796B;--mark:#00E676;--warn:#B3261E}
+*{box-sizing:border-box}body{margin:0;background:#fff;color:var(--ink);font:16px/1.8 'Hiragino Kaku Gothic ProN','Hiragino Sans','Yu Gothic UI','Meiryo','Noto Sans CJK JP',sans-serif}
+header{background:var(--ink);color:#fff;padding:14px 24px;display:flex;flex-wrap:wrap;gap:4px 20px;align-items:baseline;justify-content:space-between}
+header b{font-size:18px}header span{font-size:14px;color:#CFD8DC}
+main{max-width:900px;margin:0 auto;padding:28px 20px 80px}main.wide{max-width:1240px}
+h1{font-size:26px;line-height:1.4;margin:0 0 12px}h2{font-size:19px;margin:28px 0 8px}p{margin:0 0 14px}
+button,.btn{font:inherit;font-weight:700;border:0;border-radius:8px;background:var(--go);color:#fff;padding:11px 24px;cursor:pointer;min-height:46px}
+button.sub{background:#fff;color:var(--ink);border:1px solid #90A4AE}button:disabled{background:#B0BEC5;color:#fff;cursor:not-allowed}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible,.sc input:focus-visible+span{outline:3px solid #0288D1;outline-offset:2px}
+input[type=text],textarea,select{font:inherit;border:1px solid #78909C;border-radius:8px;padding:9px 12px;background:#fff;color:var(--ink)}
+.box{background:var(--bg);border-radius:10px;padding:16px 20px;margin:0 0 18px}.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.err{color:var(--warn);font-weight:700}.note{color:var(--sub);font-size:14px}table{border-collapse:collapse;width:100%}th,td{text-align:left;border-bottom:1px solid var(--line);padding:7px 10px;vertical-align:top}th{white-space:nowrap}
+
+.video{aspect-ratio:16/9;width:100%;border:0;border-radius:10px;background:#000;display:block}
+.sc{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;border:0;padding:0;margin:0 0 6px}
+.sc label{cursor:pointer}.sc input{position:absolute;opacity:0}.sc span{display:block;text-align:center;border:1px solid #90A4AE;border-radius:8px;padding:7px 0;font-weight:700;font-size:18px;background:#fff}
+.sc input:checked+span{background:var(--ink);color:#fff;border-color:var(--ink)}
+.ends{display:flex;justify-content:space-between;font-size:13px;color:var(--sub)}
+.rate{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin:18px 0}.rate h2{margin:0}.rate p{font-size:14px;color:var(--sub);margin:0 0 8px}
+.bar{height:6px;background:var(--line);border-radius:3px;margin:6px 0 16px}.bar i{display:block;height:100%;background:var(--go);border-radius:3px}
+.sticky{position:sticky;top:0;background:#fff;border-bottom:2px solid var(--ink);padding:12px 0;margin-bottom:18px;z-index:2;display:flex;flex-wrap:wrap;gap:8px 26px;align-items:center}
+.sticky strong{font-size:24px}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:22px 18px}
+.card img,.ph{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:8px;background:#ECEFF1;display:block}
+.card h3{font-size:16px;line-height:1.45;margin:8px 0 2px;overflow-wrap:anywhere}.card .ai{font-size:14px;margin:0 0 6px}.card .row{gap:8px;flex-wrap:nowrap}.card select{flex:1;min-width:0}.card button{padding:6px 10px;min-height:44px;font-size:14px;white-space:nowrap}
+.card.todo select{border:2px solid var(--warn)}
+dialog{border:0;border-radius:12px;padding:16px;width:min(900px,94vw)}dialog::backdrop{background:#000a}
+textarea{width:100%;min-height:130px}.q{margin:0 0 22px}.q label{display:block;padding:4px 0}.q b{display:block;margin-bottom:4px}
+ol{padding-left:1.5em;margin:0}li{margin:4px 0}
+@media(max-width:640px){.rate{grid-template-columns:1fr}header span{width:100%}}
+</style></head><body>
+<header><b>最終課題の相互評価</b><span id="who"></span></header><main id="m" aria-live="off"></main>
+<dialog id="dlg"><div id="dv"></div><p style="margin:12px 0 0;text-align:right"><button class="sub" onclick="dlg.close()">閉じる</button></p></dialog>
+<script src="works.js"></script><script>const enc=new TextEncoder(),dec=new TextDecoder();
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const b64=u=>{let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode(...u.subarray(i,i+8192));return btoa(s)};
+const unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const keyToUrl=u=>b64(u).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const urlToKey=s=>unb64(s.replace(/-/g,'+').replace(/_/g,'/'));
+async function aes(op,key,iv,data){const k=await crypto.subtle.importKey('raw',key,'AES-GCM',false,[op]);return new Uint8Array(await crypto.subtle[op]({name:'AES-GCM',iv},k,data))}
+async function seal(obj,key){const iv=crypto.getRandomValues(new Uint8Array(12));const c=await aes('encrypt',key,iv,enc.encode(JSON.stringify(obj)));const o=new Uint8Array(12+c.length);o.set(iv);o.set(c,12);return b64(o)}
+async function unseal(s,key){const u=unb64(s);return JSON.parse(dec.decode(await aes('decrypt',key,u.slice(0,12),u.slice(12))))}
+function crc32(u){let c=~0;for(const b of u){c^=b;for(let k=0;k<8;k++)c=c&1?(c>>>1)^0xEDB88320:c>>>1}return(~c)>>>0}
+/* 結果ファイル：CMEV + 版1 + 長さ4 + 本体×3 + CRC32（暗号ではなく、破損や書き換えに気づくための形式） */
+const mask=u=>u.map((b,i)=>b^((i*73+41)&255));
+function pack(obj){const j=mask(enc.encode(JSON.stringify(obj))),n=j.length,o=new Uint8Array(9+n*3+4),d=new DataView(o.buffer);o.set(enc.encode('CMEV'));o[4]=1;d.setUint32(5,n);for(let i=0;i<3;i++)o.set(j,9+n*i);d.setUint32(9+n*3,crc32(o.subarray(0,9+n*3)));return o}
+function unpack(o){if(o.length<13||dec.decode(o.subarray(0,4))!=='CMEV')throw Error('評価ファイルの形式ではありません');const d=new DataView(o.buffer,o.byteOffset,o.length),n=d.getUint32(5);if(o.length!==13+n*3)throw Error('ファイルが途中で切れています');const p=[0,1,2].map(i=>o.slice(9+n*i,9+n*(i+1))),same=(a,b)=>a.every((x,i)=>x===b[i]);if(!(same(p[0],p[1])&&same(p[1],p[2])&&crc32(o.subarray(0,9+n*3))===d.getUint32(9+n*3)))throw Error('検証コードが合いません（破損か書き換え）');return JSON.parse(dec.decode(mask(p[0])))}
+function save(name,data,type='application/octet-stream'){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type}));a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
+const half=s=>String(s).replace(/[０-９Ａ-Ｚａ-ｚ]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0));
+/* 248600 / G486002024 / 48600 → 248600 */
+function sid(s){s=half(s).trim().toUpperCase();let m;if(m=s.match(/^[A-Z](\d{5})20\d\d$/))return'2'+m[1];if(m=s.match(/^[A-Z]?(\d{5})$/))return'2'+m[1];if(m=s.match(/^(\d{6})$/))return m[1];return''}
+const feasible=(n,c)=>n*c.min<=c.total&&c.total<=n*c.max;
+
+let D,S,tick;const m=$('#m'),dlg=$('#dlg');
+const put=(h,w)=>{m.className=w?'wide':'';m.innerHTML=h;scrollTo(0,0)};
+const kName=s=>'cmev:'+D.id+':'+s;
+const store=()=>{try{localStorage.setItem(kName(S.s),JSON.stringify(S));return true}catch(e){return false}};
+const load=s=>{try{return JSON.parse(localStorage.getItem(kName(s)))}catch(e){return null}};
+const W=n=>D.works.find(w=>w.n===n);
+const fr=w=>`<iframe class="video" src="https://www.youtube-nocookie.com/embed/${w.y}?rel=0" title="${esc(w.t)}" allow="fullscreen; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
+const yt=w=>`<a href="https://youtu.be/${w.y}" target="_blank" rel="noopener">再生できないときはYouTubeで開く</a>`;
+function shuffle(a){let t=(Date.now()^(performance.now()*1000))>>>0;const r=()=>{t=t+0x6D2B79F5|0;let x=Math.imul(t^t>>>15,1|t);x=x+Math.imul(x^x>>>7,61|x)^x;return((x^x>>>14)>>>0)/4294967296};a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+dlg.addEventListener('close',()=>$('#dv').innerHTML='');
+
+(async()=>{const k=new URLSearchParams(location.hash.slice(1)).get('k');
+ try{if(!k)throw 0;D=await unseal(window.CM_DATA,urlToKey(k))}catch(e){return put('<h1>ページを開けませんでした</h1><p>Blackboardの「第13週」のページにあるリンクを、もう一度クリックして開いてください。それでも開けないときは、Teamsで連絡してください。</p>')}
+ start()})();
+
+function start(){$('#who').textContent='締切 '+D.deadline;
+ put(`<h1>全員の作品を見て、評価します</h1>
+ <div class="box"><ol><li><b>動画を見る</b>：1作品ずつ見て、「アイデア」と「表現」を5段階で評価します。</li><li><b>投資する</b>：${D.cfg.total}万円を、全作品に${D.cfg.min}万〜${D.cfg.max}万円ずつ、使い切るように分けます。</li><li><b>振り返りを書く</b></li><li><b>提出する</b>：最後にダウンロードしたファイルを、Blackboardの「課題」に提出します。</li></ol></div>
+ <h2>成績について</h2><p>5段階評価と投資は<b>どちらも</b>、作品を作った人の最終課題の成績の一部になります。先生の評価とあわせて決めます。<br>だれかに低い点を付けても、自分の成績は上がりません。好みや仲のよさではなく、作品を見て付けてください。</p>
+ <p>作品の表示順、各作品を見ていた時間、投資額を直した回数も記録します。これは研究のための記録で、<b>成績には一切使いません</b>。</p>
+ <h2>始める前に</h2><ul style="padding-left:1.4em;margin:0 0 20px"><li>動画は${D.works.length}本、全部で${D.works.length*2}分ほどです。何回かに分けて進めてもかまいません。</li><li>途中の内容は、このブラウザに自動で保存されます。<b>同じPCの同じブラウザ</b>で開くと、続きから始められます。シークレットウィンドウは使わないでください。</li><li>スマートフォンより、PCがおすすめです。</li></ul>
+ <form id="f" class="box"><label for="s"><b>学生番号（6桁）</b></label><div class="row" style="margin-top:6px"><input type="text" id="s" inputmode="numeric" autocomplete="off" placeholder="例：248600" style="width:170px"><button>次へ</button></div><p id="e" class="err" role="alert" style="margin:8px 0 0"></p></form>
+ <p class="note">困ったときは：${esc(D.contact)}</p>`);
+ $('#f').onsubmit=e=>{e.preventDefault();const s=sid($('#s').value);
+  if(!s)return $('#e').textContent='学生番号を6桁の数字で入れてください。';
+  const own=D.works.find(w=>w.s===s);
+  if(!own&&!D.roster.includes(s))return $('#e').textContent='この学生番号は名簿にありません。番号を確かめてください。合っているのに進めないときは、Teamsで連絡してください。';
+  confirmMe(s,own)}}
+
+function confirmMe(s,own){const old=load(s);
+ put(`<h1>確認してください</h1><div class="box"><p style="margin:0">学生番号：<b>${s}</b><br>${own?`あなたの作品：<b>${esc(own.t)}</b>`:'あなたの作品：<b>登録がありません</b>'}</p></div>
+ ${own?'<p>自分の作品は、評価の一覧から外します。</p>':'<p>最終課題を提出していない人も、評価には参加できます。<br><b>提出したのに登録がない人</b>は、ここで止めて、先にTeamsで連絡してください。</p>'}
+ ${old?'<p><b>前回の続きから始めます。</b></p>':''}
+ <div class="row"><button id="go">${old?'続きから始める':own?'この内容で始める':'評価だけで始める'}</button><button class="sub" id="bk">番号を入れ直す</button></div>`);
+ $('#bk').onclick=start;
+ $('#go').onclick=()=>{const ns=D.works.filter(w=>w!==own).map(w=>w.n);
+  if(old){S=old;if(S.st==='rate'){ns.forEach(n=>{if(!S.o1.includes(n)){S.o1.push(n);S.o2.push(n);S.r[n]=[0,0,0,0,0]}})}}
+  else S={v:1,id:D.id,s,own:own?own.n:null,st:'rate',i:0,o1:shuffle(ns),o2:shuffle(ns),r:Object.fromEntries(ns.map(n=>[n,[0,0,0,0,0]])),q:{}};
+  $('#who').textContent=s+' ／ 締切 '+D.deadline;
+  if(!store())alert('このブラウザでは途中の内容を保存できません。シークレットウィンドウの場合は、通常のウィンドウで開き直してください。');
+  go()}}
+const go=()=>{clearInterval(tick);({rate,invest,free,ai,done})[S.st]()};
+
+/* r[n]=[アイデア,表現,投資額(万円),見ていた秒数,投資額を直した回数] */
+const scale=(id,v)=>`<fieldset class="sc" aria-label="${id==='a'?'アイデア':'表現'}">${[1,2,3,4,5].map(i=>`<label><input type="radio" name="${id}" value="${i}" ${v===i?'checked':''}><span>${i}</span></label>`).join('')}</fieldset><div class="ends"><span>1 低い</span><span>5 高い</span></div>`;
+function rate(){clearInterval(tick);const n=S.o1[S.i],w=W(n),r=S.r[n],N=S.o1.length,dn=S.o1.filter(x=>S.r[x][0]&&S.r[x][1]).length;
+ put(`<div class="row" style="justify-content:space-between"><b>${S.i+1} ／ ${N} 作品目</b><span class="note">評価済み ${dn}</span></div><div class="bar"><i style="width:${dn/N*100}%"></i></div>
+ <h1>${esc(w.t)}</h1>${fr(w)}<p class="note" style="margin:6px 0 0">${yt(w)}</p>
+ <div class="rate"><div><h2>アイデア</h2><p>クラウドファンディングのアイテムとしての魅力・実現性</p>${scale('a',r[0])}</div><div><h2>表現</h2><p>動画としての伝わりやすさ・完成度</p>${scale('b',r[1])}</div></div>
+ <div class="row" style="justify-content:space-between"><button class="sub" id="pv" ${S.i?'':'disabled style="visibility:hidden"'}>前の作品</button><button id="nx">${S.i<N-1?'次の作品':'投資へ進む'}</button></div>`);
+ const chk=()=>$('#nx').disabled=!(r[0]&&r[1]);chk();
+ m.querySelectorAll('.sc input').forEach(x=>x.onchange=()=>{r[x.name==='a'?0:1]=+x.value;store();chk()});
+ $('#pv').onclick=()=>{S.i--;store();rate()};
+ $('#nx').onclick=()=>{if(S.i<N-1){S.i++;store();return rate()}
+  const k=S.o1.findIndex(x=>!(S.r[x][0]&&S.r[x][1]));if(k>=0){S.i=k;store();return rate()}
+  clearInterval(tick);put(`<h1>全作品の5段階評価が終わりました</h1><p>次は投資です。投資へ進むと、<b>5段階評価は直せなくなります</b>。</p><div class="row"><button id="y">投資へ進む</button><button class="sub" id="n">評価を見直す</button></div>`);
+  $('#n').onclick=()=>rate();$('#y').onclick=()=>{S.st='invest';store();go()}};
+ let c=0;tick=setInterval(()=>{if(!document.hidden){r[3]++;if(++c%5===0)store()}},1000)}
+
+function invest(){const c=D.cfg,ns=S.o2,opt=v=>`<option value="0">選ぶ</option>`+Array.from({length:c.max-c.min+1},(_,i)=>c.min+i).map(i=>`<option value="${i}" ${v===i?'selected':''}>${i}万円</option>`).join('');
+ put(`<h1>どのアイテムが成功しそうですか</h1><p>あなたの${c.total}万円を、全作品に${c.min}万〜${c.max}万円ずつ分けてください。ちょうど使い切ると、次へ進めます。</p>
+ <div class="sticky"><span>残り <strong id="rest"></strong></span><span id="todo"></span><span style="flex:1"></span><button id="ok">投資を確定する</button></div>
+ <div class="grid">${ns.map(n=>{const w=W(n);return`<div class="card" id="c${n}"><img src="https://i.ytimg.com/vi/${w.y}/mqdefault.jpg" alt="" loading="lazy" onerror="this.style.opacity=0" referrerpolicy="no-referrer"><h3>${esc(w.t)}</h3><p class="ai">AI画像：${w.a?`<b>${w.a}枚使用</b>`:'使用なし'}</p><div class="row"><select data-n="${n}" aria-label="${esc(w.t)}への投資額">${opt(S.r[n][2])}</select><button class="sub" data-v="${n}">もう一度見る</button></div></div>`}).join('')}</div>`,1);
+ const upd=()=>{const sum=ns.reduce((a,n)=>a+S.r[n][2],0),no=ns.filter(n=>!S.r[n][2]),d=c.total-sum;
+  $('#rest').textContent=d<0?`${-d}万円オーバー`:d+'万円';$('#rest').className=d<0?'err':'';$('#todo').textContent=no.length?`未入力 ${no.length}作品`:'全作品に入力済み';$('#ok').disabled=!(d===0&&!no.length)};
+ upd();
+ m.querySelectorAll('select').forEach(x=>x.onchange=()=>{const r=S.r[x.dataset.n],v=+x.value;if(r[2]&&v!==r[2])r[4]++;r[2]=v;store();upd()});
+ m.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{const w=W(+b.dataset.v);$('#dv').innerHTML=`<b>${esc(w.t)}</b>${fr(w)}<p class="note" style="margin:6px 0 0">${yt(w)}</p>`;dlg.showModal()});
+ $('#ok').onclick=()=>{if(confirm('投資を確定します。確定すると、投資額は直せなくなります。よろしいですか？')){S.st='free';store();go()}}}
+
+/* 振り返り：[見出し, 書くことの例, 字数の下限]。AIのことはここでは聞かない（自由記述への影響を避けるため） */
+const FQ=own=>[['一番印象に残った作品と、その理由','例：どの場面・見せ方・アイデアが心に残ったか。自分ならほしいと思うか、だれに合いそうか。',150],
+ own?['自分の作品のよかった点と、直したい点','例：全員の作品を見たあとで、うまくいったと思うところ。もう一度作るなら変えたいところ。',150]:['自分が作るとしたら、まねしたい点と、気をつけたい点','例：ほかの人の作品を見て、使ってみたい見せ方。伝わりにくいと感じたところ。',150],
+ ['この授業全体を通して感じたこと','例：役に立ったこと、見方が変わったこと、もっと知りたかったこと。',100]];
+const len=t=>(t||'').replace(/\s/g,'').length;
+function free(){const Q=FQ(S.own);
+ put(`<h1>振り返り</h1><p>3つに分けて書きます。合わせて400字ほどです。例は、書くことに迷ったときのヒントです。全部に答える必要はありません。</p>
+ ${Q.map(([t,e,k],i)=>`<div class="q"><label for="t${i}" style="padding:0"><b style="font-size:18px;margin:0">${i+1}．${t}</b></label><p class="note" style="margin:0 0 6px">${e}</p><textarea id="t${i}" data-i="${i+1}">${esc(S.q['f'+(i+1)]||'')}</textarea><p class="note" id="n${i}" style="margin:2px 0 0"></p></div>`).join('')}<button id="ok">次へ</button>`);
+ const u=()=>{Q.forEach(([,,k],i)=>{const n=len(S.q['f'+(i+1)]);$('#n'+i).textContent=n<k?`${n}字（あと${k-n}字）`:`${n}字　OK`});$('#ok').disabled=!Q.every(([,,k],i)=>len(S.q['f'+(i+1)])>=k)};u();
+ m.querySelectorAll('textarea').forEach(t=>t.oninput=()=>{S.q['f'+t.dataset.i]=t.value;store();u()});
+ $('#ok').onclick=()=>{S.st='ai';store();go()}}
+
+const QA=[['a1','動画の中の「AI生成」のマークに気づいた作品はありましたか。',['なかった','1〜3作品あった','4作品以上あった','覚えていない']],
+['a2','AI画像の枚数の表示は、投資の判断に役立ちましたか。',['役立った','少し役立った','あまり役立たなかった','役立たなかった','見ていなかった']],
+['a3','AI画像を使った作品への投資額は、枚数の表示を見て変わりましたか。',['高くした','低くした','作品によって高くも低くもした','変わらなかった','見ていなかった']]];
+function ai(){put(`<h1>最後に3問だけ</h1><p>投資の画面で見た「AI画像」の表示についての質問です。正解はありません。<b>成績には使いません</b>。</p>
+ ${QA.map(([k,q,o],i)=>`<div class="q" role="radiogroup" aria-label="${q}"><b>${i+1}．${q}</b>${o.map((x,j)=>`<label><input type="radio" name="${k}" value="${j+1}" ${S.q[k]===j+1?'checked':''}> ${x}</label>`).join('')}</div>`).join('')}<button id="ok">結果ファイルを作る</button>`);
+ const u=()=>$('#ok').disabled=!QA.every(q=>S.q[q[0]]);u();m.querySelectorAll('input').forEach(x=>x.onchange=()=>{S.q[x.name]=+x.value;store();u()});
+ $('#ok').onclick=()=>{S.st='done';store();go()}}
+
+function done(){const {st,i,...R}=S;R.cfg={total:D.cfg.total,min:D.cfg.min,max:D.cfg.max};
+ put(`<h1>あと少しです。ファイルを提出してください</h1><div class="box"><ol><li>下のボタンで「<b>${S.s}.dat</b>」をダウンロードします。</li><li>Blackboardの「課題」の「<b>${esc(D.task)}</b>」を開きます。</li><li>「<b>${S.s}.dat</b>」を添付して、<b>${esc(D.deadline)}</b>までに提出します。</li></ol></div>
+ <button id="dl">結果ファイルをダウンロード</button><p class="note" style="margin-top:14px">ファイルは開いたり、名前や中身を変えたりしないでください。なくしたときは、同じPCの同じブラウザでこのページを開くと、もう一度ダウンロードできます。</p>`);
+ $('#dl').onclick=()=>save(S.s+'.dat',pack(R))}
+</script></body></html>
